@@ -41,7 +41,7 @@ app.use('/api/profile', usersRouters);
 app.use('/api/blog', blogsRouters);
 app.use('/api/rooms', roomsRouters);
 
-app.get('*', (req, res, next) => {
+app.get('/{*path}', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
     res.sendFile(path.join(__dirname, '..', 'views', 'index.html'));
 });
