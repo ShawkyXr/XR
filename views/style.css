@@ -18,7 +18,7 @@
 
 [data-theme="light"] {
     --bg-primary: #ffffff;
-    --bg-secondary: #e4e2e2;
+    --bg-secondary: #fffdfd;
     --bg-tertiary: #e8e8e8;
     --text-primary: #1a1a1a;
     --text-secondary: #4a4a4a;
@@ -28,7 +28,7 @@
     --accent-secondary: #222222;
     --accent-glow: rgba(42, 42, 42, 0.2);
     --border-color: #d0d0d0;
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-sm: 0 2px 8px rgba(186, 183, 183, 0.08);
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
     --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.16);
 }
@@ -162,35 +162,112 @@ body {
 }
 
 .theme-toggle {
-    width: 50px;
-    height: 26px;
+    width: 68px;
+    height: 36px;
+    flex: 0 0 auto;
+    padding: 0;
     background: var(--bg-tertiary);
-    border: 2px solid var(--border-color);
-    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
     cursor: pointer;
     position: relative;
-    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .theme-toggle:hover {
     border-color: var(--accent-primary);
 }
 
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 3px;
+}
+
+.theme-toggle-mark {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.2s ease, transform 0.3s ease;
+}
+
+.theme-toggle-mark-moon {
+    left: 9px;
+    color: #4b5563;
+    opacity: 0;
+    transform: rotate(-20deg) scale(0.75);
+}
+
+.theme-toggle-mark-sun {
+    right: 9px;
+    color: #9ca3af;
+}
+
 .theme-toggle-slider {
     position: absolute;
-    width: 18px;
-    height: 18px;
-    background: var(--accent-primary);
+    width: 28px;
+    height: 28px;
+    background: #f3f4f6;
     border-radius: 50%;
-    top: 2px;
-    left: 2px;
-    transition: var(--transition);
-    box-shadow: 0 2px 8px var(--accent-glow);
+    top: 3px;
+    left: 3px;
+    display: grid;
+    place-items: center;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.28);
+}
+
+.theme-toggle-thumb-icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: #374151;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    grid-area: 1 / 1;
+}
+
+.theme-toggle-thumb-sun {
+    display: none;
 }
 
 .theme-toggle-slider.light {
-    left: 26px;
-    background: var(--accent-secondary);
+    left: 35px;
+    background: #1f2937;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="light"] .theme-toggle {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+}
+
+[data-theme="light"] .theme-toggle-mark-moon {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+    color: #9ca3af;
+}
+
+[data-theme="light"] .theme-toggle-mark-sun {
+    opacity: 0;
+    transform: rotate(20deg) scale(0.75);
+}
+
+[data-theme="light"] .theme-toggle-thumb-moon {
+    display: none;
+}
+
+[data-theme="light"] .theme-toggle-thumb-sun {
+    display: block;
+    stroke: #9ca3af;
 }
 
 /* Main Container */

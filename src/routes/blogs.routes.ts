@@ -25,7 +25,6 @@ router.route('/user/:username')
 
 router.route('/:blogId')
     .get(getBlogbyId)
-    .post(authenticate, likeBlog)
     .patch(authenticate, validator(BlogSchema), editBlog)
     .delete(authenticate, deleteBlogbyId);
 

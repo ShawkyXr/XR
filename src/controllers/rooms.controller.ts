@@ -24,7 +24,7 @@ export const getRoomById = async (req: Request, res: Response) => {
     try{
         const { roomId } = req.params;
 
-        const room: IRoom | null = await RoomModel.findById(roomId);
+        const room: IRoom | null = await RoomModel.findById(roomId).select('-accessCode');
 
         if (!room){
             return res.status(HTTP_STATUS.NOT_FOUND).json({ error: ERROR_CODES.NOT_FOUND, message: 'Room not found' });
@@ -91,19 +91,12 @@ export const joinRoom = async (req: Request, res: Response) => {
             return res.status(HTTP_STATUS.NOT_FOUND).json({ error: ERROR_CODES.NOT_FOUND, message: 'Room not found' });
         }
 
-        const type = room.type;
-
-        if (type === 'private') {
+        if (room.type === 'private') {
             accessCode = req.body.accessCode;
-            
+
             if (!accessCode) {
                 return res.status(HTTP_STATUS.BAD_REQUEST).json({error: ERROR_CODES.VALIDATION_ERROR, message: 'Access code is required for private rooms' });
             }
-        }
-        
-        
-        if (!room) {
-            return res.status(HTTP_STATUS.NOT_FOUND).json({ error: ERROR_CODES.NOT_FOUND, message: 'Room not found' });
         }
 
         if (room.type === 'private' && room.accessCode !== accessCode) {

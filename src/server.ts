@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'http';
+import path from 'path';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import passport from 'passport';
@@ -26,12 +27,14 @@ app.use(session({
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(rateLimit({
-    windowMs: 10 * 60 * 1000, // 10 minutes
+    windowMs: 10 * 60 * 1000,
     max: 100,
     message: 'Too many requests from this IP, please try again later.'
 }));
-const server = http.createServer(app);
 
+app.use('/uploads', express.static(path.join(__dirname, '..', 'src', 'uploads')));
+
+const server = http.createServer(app);
 
 app.use('/api/profile', usersRouters);
 app.use('/api/blog', blogsRouters);

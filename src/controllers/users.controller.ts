@@ -126,7 +126,7 @@ export const uploadProfilePicture = async (req: Request, res: Response) => {
             return res.status(HTTP_STATUS.BAD_REQUEST).json({ error: ERROR_CODES.VALIDATION_ERROR, message : 'No file uploaded' });
         }
 
-        const profilePictureUrl = `../src/uploads/${req.file.filename}`;
+        const profilePictureUrl = `/uploads/${req.file.filename}`;
 
         const updatedUser = await UserModel.findOneAndUpdate(
             { username },

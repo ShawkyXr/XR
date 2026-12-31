@@ -415,15 +415,18 @@ function logout() {
 function toggleTheme() {
     const html = document.documentElement;
     const slider = document.getElementById('themeSlider');
+    const toggle = document.getElementById('themeToggle');
     const currentTheme = html.getAttribute('data-theme');
     
     if (currentTheme === 'light') {
         html.removeAttribute('data-theme');
         slider.classList.remove('light');
+        toggle.setAttribute('aria-checked', 'false');
         localStorage.setItem('theme', 'dark');
     } else {
         html.setAttribute('data-theme', 'light');
         slider.classList.add('light');
+        toggle.setAttribute('aria-checked', 'true');
         localStorage.setItem('theme', 'light');
     }
 }
@@ -431,9 +434,16 @@ function toggleTheme() {
 // Load saved theme
 function loadTheme() {
     const savedTheme = localStorage.getItem('theme');
+    const slider = document.getElementById('themeSlider');
+    const toggle = document.getElementById('themeToggle');
+
     if (savedTheme === 'light') {
         document.documentElement.setAttribute('data-theme', 'light');
-        document.getElementById('themeSlider').classList.add('light');
+        slider.classList.add('light');
+        toggle.setAttribute('aria-checked', 'true');
+    } else {
+        slider.classList.remove('light');
+        toggle.setAttribute('aria-checked', 'false');
     }
 }
 
@@ -500,9 +510,8 @@ async function apiRequest(endpoint, method = 'GET', data = null) {
                 logout();
                 showAuthAlert("Session expired. Please log in again.");
             }
-            // Only alert for non-GET requests to avoid annoying popups on page load
             if (method !== 'GET') {
-                alert("Cannot connect to backend: " + error.message);
+                showPopupAlert(error.message || 'Request failed', '⚠️', 3500);
             }
             return { data: [] }; // Return object with empty data array
         }
@@ -618,29 +627,30 @@ function renderHomeBlogsPage(page = 1) {
             profilePictureUrl: blog.profilePictureUrl || blog.user?.profilePictureUrl || null
         };
         const blogDate = blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : 'Unknown date';
+        const blogId = escapeHtml(blog._id || blog.id);
 
         blogCard.innerHTML = `
             <div class="home-blog-header">
                 ${createAvatarMarkup(authorUser)}
                 <div class="blog-author-info">
-                    <div class="blog-author-name">${username}</div>
-                    <div class="blog-date">${blogDate}</div>
+                    <div class="blog-author-name">${escapeHtml(username)}</div>
+                    <div class="blog-date">${escapeHtml(blogDate)}</div>
                 </div>
             </div>
             <div class="home-blog-content">
-                <h3 class="home-blog-title">${blog.title || 'Untitled'}</h3>
-                <p class="home-blog-excerpt">${blog.content?.substring(0, 150)}...</p>
+                <h3 class="home-blog-title">${escapeHtml(blog.title || 'Untitled')}</h3>
+                <p class="home-blog-excerpt">${escapeHtml(blog.content?.substring(0, 150))}...</p>
             </div>
             <div class="home-blog-footer">
                 <div class="blog-stats">
-                    <button class="stat-btn" onclick="likeBlog('${blog._id || blog.id}')">
+                    <button class="stat-btn" onclick="likeBlog('${blogId}')">
                         <span>👍</span> <span>${blog.likes?.length || 0}</span>
                     </button>
                     <button class="stat-btn">
                         <span>💬</span> <span>${blog.comments?.length || 0}</span>
                     </button>
                 </div>
-                <button class="read-more-btn" onclick="viewBlog('${blog._id || blog.id}')">Read More</button>
+                <button class="read-more-btn" onclick="viewBlog('${blogId}')">Read More</button>
             </div>
         `;
         blogsGrid.appendChild(blogCard);
@@ -734,16 +744,17 @@ function renderComments(comments) {
             c.username === currentUser.username
         );
 
+        const commentId = escapeHtml(c._id);
         div.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div style="flex: 1;">
-                    <div class="blog-author-name" style="font-size: 0.9rem;">${c.username || 'User'}</div>
-                    <div class="blog-excerpt" style="margin-bottom: 0;">${c.content}</div>
+                    <div class="blog-author-name" style="font-size: 0.9rem;">${escapeHtml(c.username || 'User')}</div>
+                    <div class="blog-excerpt" style="margin-bottom: 0;">${escapeHtml(c.content)}</div>
                     <div class="blog-date" style="font-size: 0.75rem; color: var(--text-tertiary); margin-top: 0.5rem;"></div>
                 </div>
                 ${isAuthor ? `
-                <button class="action-btn" style="color: #ff4d4d; border-color: transparent; margin-left: 1rem;" 
-                        onclick="deleteComment('${c._id}')">
+                <button class="action-btn" style="color: #ff4d4d; border-color: transparent; margin-left: 1rem;"
+                        onclick="deleteComment('${commentId}')">
                     Delete
                 </button>
             ` : ''}
@@ -816,8 +827,8 @@ function showPopupAlert(message, icon = '⚠️', duration = 4000) {
     popup.className = 'custom-popup-alert';
     popup.innerHTML = `
         <div style="display: flex; align-items: center; gap: 0.8rem;">
-            <span style="font-size: 1.5rem;">${icon}</span>
-            <span>${message}</span>
+            <span style="font-size: 1.5rem;">${escapeHtml(icon)}</span>
+            <span>${escapeHtml(message)}</span>
         </div>
     `;
     
@@ -848,8 +859,7 @@ function showPopupAlert(message, icon = '⚠️', duration = 4000) {
     }, duration);
 }
 
-function showAccessCodeModal(roomId, roomName, correctCode) {
-    console.log('Showing access code modal for room:', correctCode);
+function showAccessCodeModal(roomId, roomName) {
     const modal = document.getElementById('accessCodeModal');
     modal.querySelector('.modal-title').textContent = `Enter Access Code for ${roomName}`;
     const input = modal.querySelector('#accessCodeInput');
@@ -857,16 +867,21 @@ function showAccessCodeModal(roomId, roomName, correctCode) {
     const errorMsg = modal.querySelector('#accessCodeError');
     input.value = '';
     errorMsg.textContent = '';
-    
-    // Clone and replace the button to remove any existing event listeners
+
     const newSubmitBtn = submitBtn.cloneNode(true);
     submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
-    
-    newSubmitBtn.onclick = () => {
+
+    newSubmitBtn.onclick = async () => {
         const enteredCode = input.value.trim();
-        if (enteredCode === correctCode) {
+        if (!enteredCode) {
+            errorMsg.textContent = 'Please enter an access code.';
+            return;
+        }
+        errorMsg.textContent = '';
+        const response = await apiRequest(`/rooms/${roomId}`, 'POST', { accessCode: enteredCode });
+        if (response && response.data && !Array.isArray(response.data)) {
             closeModal('accessCodeModal');
-            joinRoom(roomId, roomName, true); // Pass true to skip access code check
+            enterRoom(roomId, roomName, response.data);
         } else {
             errorMsg.textContent = 'Incorrect access code. Please try again.';
         }
@@ -895,44 +910,44 @@ async function viewBlog(blogId) {
         lastName,
         profilePictureUrl: user?.profilePictureUrl || null
     };
-    const blogDate = new Date(blog.createdAt).toLocaleDateString('en-GB', { 
-        day: '2-digit', 
-        month: '2-digit', 
-        year: 'numeric' 
-    }) + ' ' + new Date(blog.createdAt).toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        hour12: true 
+    const blogDate = new Date(blog.createdAt).toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    }) + ' ' + new Date(blog.createdAt).toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
     });
 
-    // Check if current user is the author of the blog
     const isBlogAuthor = currentUser && (blog.username === currentUser.username);
+    const safeBlogId = escapeHtml(blog._id || blog.id);
     document.getElementById('fullBlogContent').innerHTML = `
         <div class="auth-card" style="max-width: 100%; border-radius: 16px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
                 <div style="display: flex; align-items: center; gap: 1rem;">
                     ${createAvatarMarkup(authorUser, 'blog-view-avatar')}
                     <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">${firstName} ${lastName}</div>
-                        <div style="font-size: 0.75rem; color: var(--text-tertiary);">@${username}</div>
-                        <div style="font-size: 0.85rem; color: var(--text-tertiary);">${blogDate}</div>
+                        <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(firstName)} ${escapeHtml(lastName)}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-tertiary);">@${escapeHtml(username)}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-tertiary);">${escapeHtml(blogDate)}</div>
                     </div>
                 </div>
-                
+
                 ${isBlogAuthor ? `
-                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.6rem 1rem;" 
-                            onclick="deleteBlog('${blog._id || blog.id}')">
+                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.6rem 1rem;"
+                            onclick="deleteBlog('${safeBlogId}')">
                         Delete Blog
                     </button>
                 ` : ''}
             </div>
 
             <h1 style="font-family: 'Space Mono', monospace; font-size: 2.5rem; margin-bottom: 1.5rem; color: var(--accent-primary);">
-                ${blog.title}
+                ${escapeHtml(blog.title)}
             </h1>
-            
-            <div style="font-size: 1.1rem; line-height: 1.8; color: var(--text-secondary);">
-                ${blog.content}
+
+            <div style="font-size: 1.1rem; line-height: 1.8; color: var(--text-secondary); white-space: pre-wrap;">
+                ${escapeHtml(blog.content)}
             </div>
         </div>
     `;
@@ -983,12 +998,9 @@ function renderRoomsPage(page = 1) {
     }
 
     roomsToRender.forEach(room => {
-        console.log('Processing room:', room);
         const description = room.description || 'No description provided.';
         const isPrivate = room.type === 'private';
 
-        // Determine active participant count
-        // Handles cases where backend sends an array or a direct number
         let activeCount = 0;
         if (Array.isArray(room.participants)) {
             activeCount = room.participants.length;
@@ -996,21 +1008,24 @@ function renderRoomsPage(page = 1) {
             activeCount = room.participants;
         }
 
+        const safeRoomId = escapeHtml(room._id);
+        const safeRoomName = escapeHtml(room.name);
+
         const roomCard = document.createElement('div');
         roomCard.className = 'room-card';
         roomCard.innerHTML = `
             <div class="room-header">
                 <div>
-                    <h3 class="room-title">${room.name} ${isPrivate ? '🔒' : ''}</h3>
-                    <span class="room-badge ${room.type}">${isPrivate ? 'Private' : 'Public'}</span>
+                    <h3 class="room-title">${safeRoomName} ${isPrivate ? '🔒' : ''}</h3>
+                    <span class="room-badge ${escapeHtml(room.type)}">${isPrivate ? 'Private' : 'Public'}</span>
                 </div>
             </div>
-            <p class="room-description">${description}</p>
+            <p class="room-description">${escapeHtml(description)}</p>
             <div class="room-meta">
                 <div class="room-participants">
                         <span class="participant-count">👥 ${activeCount} online</span>
                 </div>
-                <button class="join-btn" onclick="joinRoom('${room._id}', '${room.name}')">${isPrivate ? 'Join with Code' : 'Join'}</button>
+                <button class="join-btn" onclick="joinRoom('${safeRoomId}', '${safeRoomName}')">${isPrivate ? 'Join with Code' : 'Join'}</button>
             </div>
         `;
         roomsGrid.appendChild(roomCard);
@@ -1206,51 +1221,48 @@ async function createRoom(event) {
 }
 
 // Join Room (Socket.IO connection)
-async function joinRoom(roomId, roomName, skipAccessCheck = false) {
+async function joinRoom(roomId, roomName) {
     if (!isAuthenticated) {
         return showAuthAlert('Login to join this room!')
     }
-    
+
     const response = await apiRequest(`/rooms/${roomId}`);
     if (!response || !response.data) {
-        alert("Failed to join room. Please try again.");
+        showPopupAlert('Failed to load room. Please try again.', '⚠️', 3000);
         return;
     }
 
     const room = response.data;
 
-    // Show access code modal for private rooms (unless user already entered code)
-    if (room.type === 'private' && !skipAccessCheck) {
-        showAccessCodeModal(roomId, roomName, room.accessCode);
+    if (room.type === 'private') {
+        showAccessCodeModal(roomId, roomName);
         return;
     }
 
-    currentRoom = { id: roomId, name: roomName, type: room.type, accessCode: room.accessCode, createdBy: room.createdBy };
-    console.log(currentRoom);
-    
-    // Hide other pages, show chat
+    enterRoom(roomId, roomName, room);
+}
+
+function enterRoom(roomId, roomName, room) {
+    currentRoom = { id: roomId, name: roomName, type: room.type, createdBy: room.createdBy };
+
     document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
     document.getElementById('chatPage').style.display = 'block';
-    
-    // Check if current user is the room creator
+
     const isRoomCreator = currentUser && (room.createdBy === currentUser.username);
-    
-    // Update chat header with room name, access code for private rooms, and delete button for creators
+    const safeRoomName = escapeHtml(roomName);
+
     const titleElement = document.getElementById('chatRoomTitle');
-    if (room.type === 'private' && room.accessCode) {
+    if (room.type === 'private') {
         titleElement.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span>${roomName}</span>
+                        <span>${safeRoomName}</span>
                         <span style="font-size: 1.2rem;">🔒</span>
-                    </div>
-                    <div style="font-size: 0.85rem; font-weight: 400; color: var(--text-secondary); margin-top: 0.3rem;">
-                        Access Code: <span style="font-family: 'Space Mono', monospace; background: var(--bg-tertiary); padding: 0.2rem 0.6rem; border-radius: 6px; color: var(--accent-primary);">${room.accessCode}</span>
                     </div>
                 </div>
                 ${isRoomCreator ? `
-                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.5rem 1rem; font-size: 0.85rem;" 
+                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.5rem 1rem; font-size: 0.85rem;"
                             onclick="deleteRoomFromChat()"
                             title="Delete room">
                         Delete Room
@@ -1261,9 +1273,9 @@ async function joinRoom(roomId, roomName, skipAccessCheck = false) {
     } else {
         titleElement.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                <span>${roomName}</span>
+                <span>${safeRoomName}</span>
                 ${isRoomCreator ? `
-                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.5rem 1rem; font-size: 0.85rem;" 
+                    <button class="action-btn" style="color: #ff4d4d; border-color: #ff4d4d; padding: 0.5rem 1rem; font-size: 0.85rem;"
                             onclick="deleteRoomFromChat()"
                             title="Delete room">
                         Delete Room
@@ -1272,30 +1284,26 @@ async function joinRoom(roomId, roomName, skipAccessCheck = false) {
             </div>
         `;
     }
-    
-    // Clear chat messages when switching rooms
+
     document.getElementById('chatMessages').innerHTML = '';
-    
-    // Initialize Socket.IO connection only once
+
     if (!socket) {
         const token = localStorage.getItem('authToken');
         socket = io(API_BASE_URL.replace('/api', ''), {
-            auth: {
-                token: token
-            }
+            auth: { token }
         });
-        
+
         socket.on('connect', () => {
             console.log('Connected to chat server');
             currentUser.socketId = socket.id;
             socket.emit('join-room', { roomId: currentRoom.id, currentUser });
         });
-        
+
         socket.on('connect_error', (error) => {
             console.error('Socket connection error:', error.message);
-            alert('Failed to connect to chat server. Please try logging in again.');
+            showPopupAlert('Failed to connect to chat server. Please try logging in again.', '⚠️', 4000);
         });
-        
+
         socket.on('message', (message) => {
             displayMessage(message);
         });
@@ -1308,17 +1316,16 @@ async function joinRoom(roomId, roomName, skipAccessCheck = false) {
             updateParticipants(data.participants);
         });
 
-        socket.on('disconnect', (data) => {
-            updateParticipants(data.participants);
+        socket.on('disconnect', () => {
+            console.log('Disconnected from chat server');
         });
 
         socket.on('already-in-room', () => {
-            console.log('User already in room alert');
             showPopupAlert('You are already in this room in another tab', '🔒', 3000);
-            navigateTo('rooms')
+            navigateTo('rooms');
         });
     }
-    
+
     if (socket.connected) {
         currentUser.socketId = socket.id;
         socket.emit('join-room', { roomId, currentUser });
@@ -1370,20 +1377,25 @@ function handleMessageKeyPress(event) {
 function displayMessage(message) {
     const messagesContainer = document.getElementById('chatMessages');
     const isOwn = message.userId === currentUser._id;
-    
+
+    const authorName = escapeHtml(message.author || '');
+    const initials = escapeHtml(
+        (message.author || '').split(' ').map(n => n[0] || '').join('')
+    );
+
     const messageDiv = document.createElement('div');
     messageDiv.className = `message ${isOwn ? 'own' : ''}`;
     messageDiv.innerHTML = `
-        <div class="message-avatar">${message.author.split(' ').map(n => n[0]).join('')}</div>
+        <div class="message-avatar">${initials}</div>
         <div class="message-content">
             <div class="message-header">
-                <span class="message-author">${message.author}</span>
+                <span class="message-author">${authorName}</span>
                 <span class="message-time">${new Date(message.timestamp).toLocaleTimeString()}</span>
             </div>
-            <div class="message-text">${message.text}</div>
+            <div class="message-text">${escapeHtml(message.text)}</div>
         </div>
     `;
-    
+
     messagesContainer.appendChild(messageDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
@@ -1404,9 +1416,13 @@ function updateParticipants(participants) {
     
     participants.forEach(participant => {
         const participantDiv = document.createElement('div');
-        const name = `${participant.firstName} ${participant.lastName}`;
-        const initials = `${participant.firstName[0]}${participant.lastName[0]}`;
-        
+        const firstName = participant.firstName || '';
+        const lastName = participant.lastName || '';
+        const name = escapeHtml(`${firstName} ${lastName}`.trim() || participant.username || 'User');
+        const initials = escapeHtml(
+            `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase() || 'U'
+        );
+
         participantDiv.className = 'participant-item';
         participantDiv.innerHTML = `
             <div class="participant-avatar">${initials}</div>
@@ -1446,8 +1462,7 @@ function renderProfileAvatar(user) {
 
     if (absoluteProfilePictureUrl) {
         const safeUrl = escapeHtml(absoluteProfilePictureUrl);
-        console.log('Rendering profile picture with URL:', profilePictureUrl);
-        avatarElement.innerHTML = `<img src="${profilePictureUrl}" alt="Profile picture">`;
+        avatarElement.innerHTML = `<img src="${safeUrl}" alt="Profile picture">`;
     } else {
         avatarElement.textContent = getUserInitials(user);
     }
@@ -1653,31 +1668,23 @@ async function loadBlogs(username) {
         const date = new Date(blog.createdAt).toLocaleDateString();
         const blogCard = document.createElement('div');
         blogCard.className = 'blog-card';
-        
-        // Clicking the block opens the full blog
+        const blogId = escapeHtml(blog._id || blog.id);
+
         blogCard.onclick = (e) => {
             if (e.target.tagName !== 'BUTTON' && e.target.parentElement.tagName !== 'BUTTON') {
                 viewBlog(blog._id || blog.id);
             }
         };
 
-        const isBlogAuthor = currentUser && (
-            blog.user?._id === currentUser._id || 
-            blog.user?.id === currentUser.id || 
-            blog.userId === currentUser._id ||
-            blog.userId === currentUser.id
-        );
-        console.log('Is current user the blog author?', isBlogAuthor);
-        
         blogCard.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div style="flex: 1;">
-                    <h3 class="blog-title">${blog.title}</h3>
-                    <p class="blog-excerpt">${blog.content.substring(0, 100)}...</p>
+                    <h3 class="blog-title">${escapeHtml(blog.title)}</h3>
+                    <p class="blog-excerpt">${escapeHtml(blog.content.substring(0, 100))}...</p>
                     <div class="blog-meta">
-                        <span>${date}</span>
+                        <span>${escapeHtml(date)}</span>
                         <div class="blog-actions">
-                            <button class="action-btn" onclick="likeBlog('${blog._id || blog.id}')">
+                            <button class="action-btn" onclick="likeBlog('${blogId}')">
                                 <span>👍</span>
                                 <span>${blog.likes?.length || 0}</span>
                             </button>
@@ -1688,12 +1695,10 @@ async function loadBlogs(username) {
                         </div>
                     </div>
                 </div>
-                ${isBlogAuthor ? `
-                    <button class="action-btn" style="color: #ff4d4d; border-color: transparent; margin-left: 1rem;" 
-                            onclick="deleteBlog('${blog._id || blog.id}')">
-                        Delete
-                    </button>
-                ` : ''}
+                <button class="action-btn" style="color: #ff4d4d; border-color: transparent; margin-left: 1rem;"
+                        onclick="deleteBlog('${blogId}')">
+                    Delete
+                </button>
             </div>
         `;
         blogList.appendChild(blogCard);

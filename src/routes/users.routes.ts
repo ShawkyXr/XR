@@ -16,7 +16,8 @@ import {
 } from "../controllers/auth.controller";
 
 export const router = Router();
-const upload = multer({ dest: './src/uploads/' });
+import path from 'path';
+const upload = multer({ dest: path.join(__dirname, '..', '..', 'src', 'uploads') });
 const CLIENT_URL = process.env.CLIENT_URL;
 
 router.route("/login")
@@ -45,10 +46,10 @@ router.route("/auth/github/redirect")
 
 router.route("/")
     .get(authenticate, getMyProfile);
-    
-router.route("/:username")
-    .get(getUserProfile);
 
 router.route("/profile-picture")
     .post(authenticate, upload.single('avatar'), uploadProfilePicture)
     .delete(authenticate, deleteProfilePicture);
+
+router.route("/:username")
+    .get(getUserProfile);

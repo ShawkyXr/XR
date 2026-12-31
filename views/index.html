@@ -24,9 +24,25 @@
         <button class="login-btn" id="authButton" onclick="showLoginPage()">
             Login
         </button>
-        <div class="theme-toggle" onclick="toggleTheme()">
-            <div class="theme-toggle-slider" id="themeSlider"></div>
-        </div>
+        <button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()"
+                role="switch" aria-label="Light theme" aria-checked="false">
+            <svg class="theme-toggle-mark theme-toggle-mark-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>
+            </svg>
+            <svg class="theme-toggle-mark theme-toggle-mark-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="3.5"></circle>
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+            <span class="theme-toggle-slider" id="themeSlider" aria-hidden="true">
+                <svg class="theme-toggle-thumb-icon theme-toggle-thumb-moon" viewBox="0 0 24 24" focusable="false">
+                    <path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>
+                </svg>
+                <svg class="theme-toggle-thumb-icon theme-toggle-thumb-sun" viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="12" r="3.5"></circle>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                </svg>
+            </span>
+        </button>
     </nav>
 
     <!-- Main Container -->
@@ -428,9 +444,7 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
-
-    <!-- Socket.IO Client (Replace with your actual Socket.IO server) -->
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
