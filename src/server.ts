@@ -5,10 +5,11 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import passport from 'passport';
 import session from 'express-session';
+import MongoStore from 'connect-mongo';
 import rateLimit from 'express-rate-limit';
 dotenv.config();
 import connectToDatabase from './config/database';
-import { PORT } from './config/constants';
+import { PORT, MONGODB_URI } from './config/constants';
 import './config/passport';
 import { router as usersRouters } from './routes/users.routes';
 import { router as blogsRouters } from './routes/blogs.routes';
@@ -22,7 +23,16 @@ app.use(express.json());
 app.use(session({
     secret: process.env.SESSION_SECRET as string,
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    store: MongoStore.create({
+        mongoUrl: MONGODB_URI,
+        collectionName: 'sessions',
+    }),
+    cookie: {
+        maxAge: 1000 * 60 * 60 * 24 * 7,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    },
 }));
 app.use(passport.initialize());
 app.use(passport.session());
@@ -31,6 +41,10 @@ app.use(rateLimit({
     max: 100,
     message: 'Too many requests from this IP, please try again later.'
 }));
+
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
 
 app.use('/uploads', express.static(path.join(__dirname, '..', 'src', 'uploads')));
 app.use(express.static(path.join(__dirname, '..', 'views')));

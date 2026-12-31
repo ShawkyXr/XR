@@ -9,10 +9,12 @@ type AuthUser = {
     username: string;
 };
 
+const BASE_URL = process.env.CLIENT_URL?.replace(/\/+$/, '') || '';
+
 passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID as string,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    callbackURL: "/api/profile/auth/google/redirect"
+    callbackURL: `${BASE_URL}/api/profile/auth/google/redirect`
 }, async (accessToken, refreshToken, profile, done) => {
     try {
         let user = await UserModel.findOne({ googleId: profile.id });
@@ -54,7 +56,7 @@ passport.use(new GoogleStrategy({
 passport.use(new GitHubStrategy({
     clientID: process.env.GITHUB_CLIENT_ID as string,
     clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
-    callbackURL: "/api/profile/auth/github/redirect"
+    callbackURL: `${BASE_URL}/api/profile/auth/github/redirect`
   },
     async(accessToken, refreshToken, profile, done) => {
     try{
