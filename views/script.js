@@ -5,8 +5,9 @@ let currentRoom = null;
 let selectedRoomType = 'public';
 let roomsMap = {};
 
-// Configuration - Update this to your backend URL
-const API_BASE_URL = 'http://localhost:1234/api';
+const API_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:1234/api'
+    : `${window.location.origin}/api`;
 
 let activeBlogId = null;
 

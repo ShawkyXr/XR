@@ -33,12 +33,19 @@ app.use(rateLimit({
 }));
 
 app.use('/uploads', express.static(path.join(__dirname, '..', 'src', 'uploads')));
+app.use(express.static(path.join(__dirname, '..', 'views')));
 
 const server = http.createServer(app);
 
 app.use('/api/profile', usersRouters);
 app.use('/api/blog', blogsRouters);
 app.use('/api/rooms', roomsRouters);
+
+app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(__dirname, '..', 'views', 'index.html'));
+});
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
